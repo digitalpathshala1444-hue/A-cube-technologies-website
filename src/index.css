@@ -1,0 +1,226 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fraunces", Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #FFFFFF;
+  --color-canvas-soft: #F7F6F3;
+  --color-canvas-stone: #EFECE6;
+  --color-ink: #1B201E;
+  --color-ink-muted: #545B56;
+  --color-ink-subtle: #757B75;
+  --color-line: #E6E2DA;
+
+  /* Six distinct natural service pigments */
+  --color-coastal: #2F5061;
+  --color-sage: #3E6259;
+  --color-olive: #596A42;
+  --color-ochre: #8F6A3B;
+  --color-heather: #5E4D6B;
+  --color-clay: #8A5240;
+}
+
+@layer base {
+  html {
+    background-color: #FFFFFF;
+    color: #1B201E;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: #FFFFFF;
+    color: #1B201E;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    font-optical-sizing: auto;
+  }
+
+  /* Clean natural scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #F7F6F3;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #CFCBC2;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #ABA69B;
+  }
+}
+
+/* Soft natural editorial utilities — zero neon, zero glassmorphism, zero glow */
+.editorial-surface {
+  background-color: #FFFFFF;
+  border: 1px solid #E6E2DA;
+}
+
+.editorial-surface-soft {
+  background-color: #F7F6F3;
+  border: 1px solid #E6E2DA;
+}
+
+.editorial-hairline {
+  height: 1px;
+  background-color: #E6E2DA;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Exact A + Orbit logo custom cursor — strictly fine-pointer desktop devices only */
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+
+  html.has-custom-cursor input[type="text"],
+  html.has-custom-cursor input[type="email"],
+  html.has-custom-cursor input[type="tel"],
+  html.has-custom-cursor input[type="search"],
+  html.has-custom-cursor input[type="url"],
+  html.has-custom-cursor input[type="password"],
+  html.has-custom-cursor input[type="number"],
+  html.has-custom-cursor textarea,
+  html.has-custom-cursor [contenteditable="true"] {
+    cursor: text !important;
+  }
+}
+
+/* Continuous 90s counterclockwise GPU-composited service wheel rotation */
+@keyframes a3-wheel-spin-ccw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes a3-label-counter-cw {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.a3-wheel-rotor {
+  animation: a3-wheel-spin-ccw 90s linear infinite;
+  will-change: transform;
+  transform-origin: center center;
+}
+
+.a3-wheel-rotor[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+.a3-wheel-rotor[data-reset="true"] {
+  animation: none;
+  transform: rotate(0deg);
+}
+
+.a3-label-upright {
+  animation: a3-label-counter-cw 90s linear infinite;
+  will-change: transform;
+  transform-origin: center center;
+}
+
+.a3-wheel-rotor[data-paused="true"] .a3-label-upright {
+  animation-play-state: paused;
+}
+
+.a3-wheel-rotor[data-reset="true"] .a3-label-upright {
+  animation: none;
+  transform: translate(-50%, -50%) rotate(0deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a3-wheel-rotor,
+  .a3-label-upright {
+    animation: none !important;
+  }
+}
+
+/* Center logo automatic cycle: 60s full display + 10s stroke-by-stroke erase & redraw = 70s infinite */
+@keyframes a3-draw-orbit {
+  0%, 85.714% {
+    stroke-dashoffset: 0;
+  }
+  88.714%, 96.571% {
+    stroke-dashoffset: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes a3-draw-right {
+  0%, 88.0% {
+    stroke-dashoffset: 0;
+  }
+  90.286%, 94.714% {
+    stroke-dashoffset: 1;
+  }
+  97.0%, 100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes a3-draw-left {
+  0%, 89.714% {
+    stroke-dashoffset: 0;
+  }
+  92.0%, 92.857% {
+    stroke-dashoffset: 1;
+  }
+  95.143%, 100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.a3-mask-stroke-orbit {
+  stroke-dashoffset: 0;
+  animation: a3-draw-orbit 70s cubic-bezier(0.42, 0, 0.24, 1) infinite;
+}
+
+.a3-mask-stroke-right {
+  stroke-dashoffset: 0;
+  animation: a3-draw-right 70s cubic-bezier(0.42, 0, 0.24, 1) infinite;
+}
+
+.a3-mask-stroke-left {
+  stroke-dashoffset: 0;
+  animation: a3-draw-left 70s cubic-bezier(0.42, 0, 0.24, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a3-mask-stroke-orbit,
+  .a3-mask-stroke-right,
+  .a3-mask-stroke-left {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}

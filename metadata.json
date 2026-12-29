@@ -1,0 +1,6 @@
+{
+  "name": "A³ Cube Technologies",
+  "description": "Engineering the Digital Future. Software development, AI agents, WhatsApp and Telegram automation, web engineering, and modern electronics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
