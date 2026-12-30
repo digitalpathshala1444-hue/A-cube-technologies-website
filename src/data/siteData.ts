@@ -10,6 +10,7 @@ export const OFFICIAL_CONTACT = {
   phoneHref: 'tel:9216031379',
   emailHref: 'mailto:a3technologies3@gmail.com',
   whatsappNumber: '919216031379',
+  whatsappCatalogueUrl: 'https://wa.me/c/919216031379',
 } as const;
 
 export type ServiceId =

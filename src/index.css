@@ -108,7 +108,7 @@
   }
 }
 
-/* Continuous 90s counterclockwise GPU-composited service wheel rotation */
+/* Dual-layer rotation: zero-CPU CSS 90s CCW auto-spin + separate outer GPU drag layer */
 @keyframes a3-wheel-spin-ccw {
   from {
     transform: rotate(0deg);
@@ -120,11 +120,16 @@
 
 @keyframes a3-label-counter-cw {
   from {
-    transform: translate(-50%, -50%) rotate(0deg);
+    transform: rotate(0deg);
   }
   to {
-    transform: translate(-50%, -50%) rotate(360deg);
+    transform: rotate(360deg);
   }
+}
+
+.a3-wheel-drag-wrap {
+  will-change: transform;
+  transform-origin: center center;
 }
 
 .a3-wheel-rotor {
@@ -142,85 +147,247 @@
   transform: rotate(0deg);
 }
 
-.a3-label-upright {
+.a3-label-auto {
   animation: a3-label-counter-cw 90s linear infinite;
   will-change: transform;
   transform-origin: center center;
 }
 
-.a3-wheel-rotor[data-paused="true"] .a3-label-upright {
+.a3-wheel-rotor[data-paused="true"] .a3-label-auto {
   animation-play-state: paused;
 }
 
-.a3-wheel-rotor[data-reset="true"] .a3-label-upright {
+.a3-wheel-rotor[data-reset="true"] .a3-label-auto {
   animation: none;
-  transform: translate(-50%, -50%) rotate(0deg);
+  transform: rotate(0deg);
+}
+
+.a3-label-upright {
+  will-change: transform;
+  transform-origin: center center;
+}
+
+/* Keep every clipped service photograph permanently upright while the wheel rotates */
+.a3-photo-auto {
+  animation: a3-label-counter-cw 90s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center center;
+}
+
+.a3-wheel-rotor[data-paused="true"] .a3-photo-auto {
+  animation-play-state: paused;
+}
+
+.a3-wheel-rotor[data-reset="true"] .a3-photo-auto {
+  animation: none;
+  transform: rotate(0deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .a3-wheel-rotor,
-  .a3-label-upright {
+  .a3-label-auto,
+  .a3-photo-auto {
     animation: none !important;
   }
 }
 
-/* Center logo automatic cycle: 60s full display + 10s stroke-by-stroke erase & redraw = 70s infinite */
-@keyframes a3-draw-orbit {
+/* Center logo automatic cycle: 60s full untouched display + 10s clean isolated stroke erase & redraw = 70s infinite */
+@keyframes a3-logo-base-visibility {
+  0%, 85.713% {
+    opacity: 1;
+  }
+  85.714%, 99.999% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes a3-logo-parts-visibility {
+  0%, 85.713% {
+    opacity: 0;
+  }
+  85.714%, 99.999% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Reverse erase (60.0s–64.4s) → clean blank beat (64.4s–65.0s) → calligraphic redraw (65.0s–70.0s) */
+@keyframes a3-part-orbit {
   0%, 85.714% {
     stroke-dashoffset: 0;
+    stroke-opacity: 1;
   }
-  88.714%, 96.571% {
+  88.285% {
     stroke-dashoffset: 1;
+    stroke-opacity: 1;
+  }
+  88.286%, 96.856% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 0;
+  }
+  96.857% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 1;
   }
   100% {
     stroke-dashoffset: 0;
+    stroke-opacity: 1;
   }
 }
 
-@keyframes a3-draw-right {
-  0%, 88.0% {
+@keyframes a3-part-inner {
+  0%, 87.571% {
     stroke-dashoffset: 0;
+    stroke-opacity: 1;
   }
-  90.286%, 94.714% {
+  88.713% {
     stroke-dashoffset: 1;
+    stroke-opacity: 1;
+  }
+  88.714%, 96.285% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 0;
+  }
+  96.286% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 1;
+  }
+  97.429%, 100% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+  }
+}
+
+@keyframes a3-part-foot {
+  0%, 88.286% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+  }
+  89.999% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 1;
+  }
+  90.0%, 95.142% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 0;
+  }
+  95.143% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 1;
   }
   97.0%, 100% {
     stroke-dashoffset: 0;
+    stroke-opacity: 1;
   }
 }
 
-@keyframes a3-draw-left {
-  0%, 89.714% {
+@keyframes a3-part-arch {
+  0%, 89.429% {
     stroke-dashoffset: 0;
+    stroke-opacity: 1;
   }
-  92.0%, 92.857% {
+  91.285% {
     stroke-dashoffset: 1;
+    stroke-opacity: 1;
   }
-  95.143%, 100% {
+  91.286%, 93.570% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 0;
+  }
+  93.571% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 1;
+  }
+  95.714%, 100% {
     stroke-dashoffset: 0;
+    stroke-opacity: 1;
   }
 }
 
-.a3-mask-stroke-orbit {
-  stroke-dashoffset: 0;
-  animation: a3-draw-orbit 70s cubic-bezier(0.42, 0, 0.24, 1) infinite;
+@keyframes a3-part-left {
+  0%, 90.714% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+  }
+  91.999% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 1;
+  }
+  92.0%, 92.856% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 0;
+  }
+  92.857% {
+    stroke-dashoffset: 1;
+    stroke-opacity: 1;
+  }
+  94.0%, 100% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+  }
 }
 
-.a3-mask-stroke-right {
-  stroke-dashoffset: 0;
-  animation: a3-draw-right 70s cubic-bezier(0.42, 0, 0.24, 1) infinite;
+.a3-logo-base-layer {
+  opacity: 1;
+  animation: a3-logo-base-visibility 70s linear infinite;
 }
 
-.a3-mask-stroke-left {
+.a3-logo-parts-layer {
+  opacity: 0;
+  animation: a3-logo-parts-visibility 70s linear infinite;
+}
+
+.a3-part-stroke-orbit {
   stroke-dashoffset: 0;
-  animation: a3-draw-left 70s cubic-bezier(0.42, 0, 0.24, 1) infinite;
+  stroke-opacity: 1;
+  animation: a3-part-orbit 70s cubic-bezier(0.4, 0, 0.25, 1) infinite;
+}
+
+.a3-part-stroke-inner {
+  stroke-dashoffset: 0;
+  stroke-opacity: 1;
+  animation: a3-part-inner 70s cubic-bezier(0.4, 0, 0.25, 1) infinite;
+}
+
+.a3-part-stroke-foot {
+  stroke-dashoffset: 0;
+  stroke-opacity: 1;
+  animation: a3-part-foot 70s cubic-bezier(0.4, 0, 0.25, 1) infinite;
+}
+
+.a3-part-stroke-arch {
+  stroke-dashoffset: 0;
+  stroke-opacity: 1;
+  animation: a3-part-arch 70s cubic-bezier(0.4, 0, 0.25, 1) infinite;
+}
+
+.a3-part-stroke-left {
+  stroke-dashoffset: 0;
+  stroke-opacity: 1;
+  animation: a3-part-left 70s cubic-bezier(0.4, 0, 0.25, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .a3-mask-stroke-orbit,
-  .a3-mask-stroke-right,
-  .a3-mask-stroke-left {
+  .a3-logo-base-layer {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .a3-logo-parts-layer {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .a3-part-stroke-orbit,
+  .a3-part-stroke-inner,
+  .a3-part-stroke-foot,
+  .a3-part-stroke-arch,
+  .a3-part-stroke-left {
     animation: none !important;
     stroke-dashoffset: 0 !important;
+    stroke-opacity: 1 !important;
   }
 }

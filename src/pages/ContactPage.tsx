@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, Mail, MessageSquare, Phone, Settings2 } from 'lucide-react';
+import { ArrowUpRight, Mail, MessageSquare, Phone, Settings2, ShoppingBag } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { OFFICIAL_CONTACT } from '../data/siteData';
 import {
@@ -8,6 +8,7 @@ import {
 } from '../utils/enquiry';
 import { EnquiryWizardForm } from '../components/EnquiryWizardForm';
 import { A3Text } from '../components/BrandMark';
+import { WhatsAppIcon } from '../components/WhatsAppIcon';
 
 const WA_STORAGE_KEY = 'a3_configured_whatsapp';
 
@@ -179,6 +180,31 @@ export function ContactPage() {
               </button>
             )}
           </div>
+        </div>
+
+        {/* Official WhatsApp Business Catalogue */}
+        <div className="editorial-surface rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-start sm:items-center gap-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C6E0D2] bg-[#EFF7F2] text-[#1F7A4C]">
+              <ShoppingBag className="h-5 w-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-xs text-[#757B75]">Official WhatsApp Business Catalogue</p>
+              <p className="text-sm sm:text-base text-[#1B201E]">
+                Browse our services and solutions directly on WhatsApp.
+              </p>
+            </div>
+          </div>
+          <a
+            href={OFFICIAL_CONTACT.whatsappCatalogueUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#1F7A4C] px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#17603B] whitespace-nowrap shrink-0"
+          >
+            <WhatsAppIcon className="h-4 w-4 shrink-0" />
+            <span>View Our Catalogue</span>
+            <ArrowUpRight className="h-4 w-4" />
+          </a>
         </div>
 
         {/* Multi-Step Consultation Form */}

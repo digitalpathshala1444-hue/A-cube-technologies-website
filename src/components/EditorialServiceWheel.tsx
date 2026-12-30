@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion } from 'framer-motion';
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight, ExternalLink, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
   EDITORIAL_SERVICES,
@@ -14,6 +14,7 @@ import {
   type WheelSliceGeometry,
 } from '../utils/editorialWheelMath';
 import { BrandLogo } from './BrandMark';
+import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface EditorialServiceWheelProps {
   /** Optional initial selected slice slug when returning from a service page */
@@ -163,10 +164,8 @@ export function EditorialServiceWheel({
 
   const activeService: EditorialService | null =
     selectedIndex !== null ? EDITORIAL_SERVICES[selectedIndex] : null;
-  const previewService: EditorialService | null =
-    hoveredIndex !== null && selectedIndex === null
-      ? EDITORIAL_SERVICES[hoveredIndex]
-      : activeService;
+  // Heading, description, and content change ONLY on manual selection (never automatically on hover)
+  const previewService: EditorialService | null = activeService;
 
   const handleSelectSlice = useCallback(
     (index: number) => {
@@ -493,6 +492,29 @@ export function EditorialServiceWheel({
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>All six</span>
                   </button>
+                  {previewService.demoUrl && (
+                    <a
+                      href={previewService.demoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-[#1B201E] bg-[#FFFFFF] px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#1B201E] transition-colors hover:bg-[#1B201E] hover:text-white whitespace-nowrap"
+                    >
+                      <span>{previewService.demoLabel ?? 'Try This Demo'}</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                  {previewService.catalogueUrl && (
+                    <a
+                      href={previewService.catalogueUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#1F7A4C] px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#17603B] whitespace-nowrap"
+                    >
+                      <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                      <span>{previewService.catalogueLabel ?? 'View Our Catalogue'}</span>
+                      <ExternalLink className="h-3.5 w-3.5 opacity-85" />
+                    </a>
+                  )}
                 </div>
               ) : (
                 <p className="pt-0.5 text-xs text-[#757B75]">

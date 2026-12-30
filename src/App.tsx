@@ -137,7 +137,7 @@ function AppShell() {
     <div
       className={
         isFullscreenWheelHome
-          ? 'min-h-[100dvh] w-full overflow-x-hidden md:overflow-hidden bg-[#F7F6F3] text-[#1B201E]'
+          ? 'min-h-[100dvh] w-full overflow-x-clip md:overflow-clip bg-[#F7F6F3] text-[#1B201E]'
           : 'min-h-screen flex flex-col bg-[#FFFFFF] text-[#1B201E]'
       }
     >

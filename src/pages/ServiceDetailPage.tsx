@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ExternalLink } from 'lucide-react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import {
   EDITORIAL_SERVICES,
@@ -9,6 +9,7 @@ import {
 import { REAL_PROJECTS } from '../data/siteData';
 import { ProjectBrowserCard } from '../components/ProjectBrowserCard';
 import { ProjectDetailModal } from '../components/ProjectDetailModal';
+import { WhatsAppIcon } from '../components/WhatsAppIcon';
 import type { RealProjectItem } from '../data/siteData';
 
 /**
@@ -114,6 +115,29 @@ export function ServiceDetailPage() {
               >
                 Back to Wheel
               </Link>
+              {service.demoUrl && (
+                <a
+                  href={service.demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#1B201E] bg-transparent px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1B201E] hover:bg-[#1B201E] hover:text-white transition-colors whitespace-nowrap"
+                >
+                  <span>{service.demoLabel ?? 'Try This Demo'}</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+              {service.catalogueUrl && (
+                <a
+                  href={service.catalogueUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 rounded-full bg-[#1F7A4C] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#17603B] whitespace-nowrap"
+                >
+                  <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                  <span>{service.catalogueLabel ?? 'View Our Catalogue'}</span>
+                  <ExternalLink className="h-3.5 w-3.5 opacity-85" />
+                </a>
+              )}
             </div>
           </div>
 
@@ -179,6 +203,63 @@ export function ServiceDetailPage() {
             </article>
           ))}
         </div>
+
+        {service.demoUrl && (
+          <div
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-6 sm:p-7"
+            style={{
+              backgroundColor: service.tint,
+              borderColor: service.borderTint,
+            }}
+          >
+            <div className="space-y-1">
+              <p className="font-display text-xl sm:text-2xl font-medium text-[#1B201E]">
+                Experience the POS &amp; billing workflow live.
+              </p>
+              <p className="text-sm text-[#545B56]">
+                Explore invoicing, counter checkout, and inventory screens right in your browser.
+              </p>
+            </div>
+            <a
+              href={service.demoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ backgroundColor: service.color }}
+              className="inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] text-white transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
+            >
+              <span>{service.demoLabel ?? 'Try This Demo'}</span>
+              <ExternalLink className="h-4 w-4" />
+            </a>
+          </div>
+        )}
+        {service.catalogueUrl && (
+          <div
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-6 sm:p-7"
+            style={{
+              backgroundColor: service.tint,
+              borderColor: service.borderTint,
+            }}
+          >
+            <div className="space-y-1">
+              <p className="font-display text-xl sm:text-2xl font-medium text-[#1B201E]">
+                Browse our official WhatsApp Business Catalogue.
+              </p>
+              <p className="text-sm text-[#545B56]">
+                View services and packages directly on WhatsApp across mobile and desktop.
+              </p>
+            </div>
+            <a
+              href={service.catalogueUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#1F7A4C] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#17603B] whitespace-nowrap shrink-0"
+            >
+              <WhatsAppIcon className="h-4 w-4 shrink-0" />
+              <span>{service.catalogueLabel ?? 'View Our Catalogue'}</span>
+              <ExternalLink className="h-4 w-4 opacity-85" />
+            </a>
+          </div>
+        )}
       </section>
 
       {/* Deliverables & Calm Process */}

@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { EDITORIAL_SERVICES } from '../data/editorialServices';
 import { EditorialServiceWheel } from '../components/EditorialServiceWheel';
+import { WhatsAppIcon } from '../components/WhatsAppIcon';
 
 /**
  * Dedicated Services index (/services) displaying the interactive 6-slice circular wheel
@@ -45,13 +46,15 @@ export function ServicesPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {EDITORIAL_SERVICES.map((service) => (
-              <Link
+              <div
                 key={service.slug}
-                to={`/services/${service.slug}`}
-                state={{ from: 'services' }}
                 className="group editorial-surface rounded-2xl overflow-hidden flex flex-col transition-colors hover:border-[#ABA69B]"
               >
-                <div className="overflow-hidden bg-[#EFECE6]">
+                <Link
+                  to={`/services/${service.slug}`}
+                  state={{ from: 'services' }}
+                  className="overflow-hidden bg-[#EFECE6] block"
+                >
                   <img
                     src={service.image}
                     alt={service.imageAlt}
@@ -59,9 +62,13 @@ export function ServicesPage() {
                     loading="lazy"
                     className="w-full aspect-[4/3] object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
                   />
-                </div>
+                </Link>
                 <div className="p-6 flex-1 flex flex-col justify-between gap-5">
-                  <div className="space-y-2.5">
+                  <Link
+                    to={`/services/${service.slug}`}
+                    state={{ from: 'services' }}
+                    className="space-y-2.5 block"
+                  >
                     <div className="flex items-center gap-2 text-xs text-[#757B75]">
                       <span className="font-mono tabular-nums">{service.index}</span>
                       <span aria-hidden="true">·</span>
@@ -75,16 +82,41 @@ export function ServicesPage() {
                     <p className="text-sm leading-relaxed text-[#545B56]">
                       {service.summary}
                     </p>
+                  </Link>
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <Link
+                      to={`/services/${service.slug}`}
+                      state={{ from: 'services' }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em]"
+                      style={{ color: service.color }}
+                    >
+                      <span>Explore</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                    {service.demoUrl && (
+                      <a
+                        href={service.demoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#1B201E] border-b border-[#1B201E]/40 hover:border-[#1B201E] pb-0.5 whitespace-nowrap"
+                      >
+                        <span>{service.demoLabel ?? 'Try This Demo'}</span>
+                      </a>
+                    )}
+                    {service.catalogueUrl && (
+                      <a
+                        href={service.catalogueUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#1F7A4C] border-b border-[#1F7A4C]/50 hover:border-[#1F7A4C] pb-0.5 whitespace-nowrap"
+                      >
+                        <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
+                        <span>{service.catalogueLabel ?? 'View Our Catalogue'}</span>
+                      </a>
+                    )}
                   </div>
-                  <span
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em]"
-                    style={{ color: service.color }}
-                  >
-                    <span>Explore</span>
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </span>
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         </div>

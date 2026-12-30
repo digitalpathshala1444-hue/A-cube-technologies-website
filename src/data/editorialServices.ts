@@ -1,9 +1,9 @@
-import websiteDevImg from '../assets/images/pro_website_dev_1798555910949.webp';
-import appDevImg from '../assets/images/pro_app_dev_1798555912308.webp';
-import whatsappBotImg from '../assets/images/pro_whatsapp_bot_1798555912147.webp';
-import posBillingImg from '../assets/images/pro_pos_billing_1798555914688.webp';
-import telegramBotImg from '../assets/images/pro_telegram_bot_1798555915400.webp';
-import webPageImg from '../assets/images/pro_web_page_1798555915615.webp';
+import websiteDevImg from '../assets/images/aqb_website_dev_1798621673279.webp';
+import appDevImg from '../assets/images/aqb_app_dev_1798621672160.webp';
+import whatsappBotImg from '../assets/images/aqb_whatsapp_bot_1798621673581.webp';
+import posBillingImg from '../assets/images/aqb_pos_billing_1798621675129.webp';
+import telegramBotImg from '../assets/images/aqb_telegram_bot_1798621674665.webp';
+import webPageImg from '../assets/images/aqb_web_page_1798621675338.webp';
 
 export type EditorialServiceSlug =
   | 'website-development'
@@ -43,6 +43,12 @@ export interface EditorialService {
   deliverables: string[];
   process: { step: string; detail: string }[];
   relatedProjectIds: string[];
+  /** Optional live interactive demo link shown beneath the service description */
+  demoUrl?: string;
+  demoLabel?: string;
+  /** Optional official WhatsApp Business Catalogue link */
+  catalogueUrl?: string;
+  catalogueLabel?: string;
 }
 
 export const EDITORIAL_SERVICES: EditorialService[] = [
@@ -57,7 +63,7 @@ export const EDITORIAL_SERVICES: EditorialService[] = [
     tint: '#F0F4F6',
     borderTint: '#CFDBE1',
     image: websiteDevImg,
-    imageAlt: 'Minimalist laptop open on an oak studio desk displaying a clean corporate website layout',
+    imageAlt: 'Silver laptop and desktop monitor displaying the A³ Cube Technologies corporate website with Home, About Us, Services, Projects, and Contact navigation',
     summary:
       'Thoughtfully structured business, corporate, and e-commerce websites built for clarity, speed, and lasting trust.',
     heroHeadline: 'Websites built to represent your business with quiet authority.',
@@ -132,7 +138,7 @@ export const EDITORIAL_SERVICES: EditorialService[] = [
     tint: '#F0F5F3',
     borderTint: '#CEE0DA',
     image: appDevImg,
-    imageAlt: 'Sleek smartphone resting on travertine stone beside a botanical sage ceramic tray',
+    imageAlt: 'Modern smartphone on travertine stone displaying the A³ Cube Technologies mobile app with Home, About, Services, and Contact tabs',
     summary:
       'Dependable Android applications, cross-platform mobile apps, and bespoke software tailored around real daily use.',
     heroHeadline: 'Mobile experiences shaped for effortless everyday use.',
@@ -207,7 +213,7 @@ export const EDITORIAL_SERVICES: EditorialService[] = [
     tint: '#F3F5EE',
     borderTint: '#D6DEC8',
     image: whatsappBotImg,
-    imageAlt: 'Hands holding a smartphone displaying a clean support chat in soft natural daylight beside an olive branch',
+    imageAlt: 'Hand holding a smartphone showing an automated WhatsApp business assistant chat for A³ Cube Technologies with Services, Pricing, and Support buttons',
     summary:
       'WhatsApp Business automation, responsive customer support bots, structured messaging, and instant notifications.',
     heroHeadline: 'Meet your customers naturally on the app they already open daily.',
@@ -270,6 +276,8 @@ export const EDITORIAL_SERVICES: EditorialService[] = [
       },
     ],
     relatedProjectIds: ['kabayan-movers', 'apna-baithak'],
+    catalogueUrl: 'https://wa.me/c/919216031379',
+    catalogueLabel: 'View Our Catalogue',
   },
   {
     index: '04',
@@ -282,7 +290,7 @@ export const EDITORIAL_SERVICES: EditorialService[] = [
     tint: '#F8F4EE',
     borderTint: '#E2D4C0',
     image: posBillingImg,
-    imageAlt: 'Modern oak retail counter featuring a minimalist tablet POS billing terminal and wrapped kraft parcels',
+    imageAlt: 'Spacious modern retail store billing counter with an A³ Cube Technologies POS monitor, thermal receipt printer printing a receipt, barcode scanner, and steel cash drawer',
     summary:
       'Clean point-of-sale setups, reliable billing software, real-time inventory tracking, and calm daily business automation.',
     heroHeadline: 'Calm, accurate billing and inventory at every counter.',
@@ -345,6 +353,8 @@ export const EDITORIAL_SERVICES: EditorialService[] = [
       },
     ],
     relatedProjectIds: ['apna-baithak', 'digital-pathshala'],
+    demoUrl: 'https://pos.asmtechnologies.in/studio/pos/home.html',
+    demoLabel: 'Try This Demo',
   },
   {
     index: '05',
@@ -357,7 +367,7 @@ export const EDITORIAL_SERVICES: EditorialService[] = [
     tint: '#F4F1F6',
     borderTint: '#D8CFE0',
     image: telegramBotImg,
-    imageAlt: 'Sleek tablet and folded white paper airplane on pale limestone beside muted heather linen',
+    imageAlt: 'Smartphone and laptop side by side running the A³ Cube Technologies Telegram bot with /start, /services, /support, and /quote commands and inline buttons',
     summary:
       'Custom Telegram bots, interactive inline menus, automated alerts, and dependable API integrations built for fast teams.',
     heroHeadline: 'Lightweight, programmable automation delivered right inside Telegram.',
@@ -432,7 +442,7 @@ export const EDITORIAL_SERVICES: EditorialService[] = [
     tint: '#F7F1EE',
     borderTint: '#E1CFC7',
     image: webPageImg,
-    imageAlt: 'Studio flat-lay of printed web wireframes, brass ruler, clay sienna swatches, and tablet display',
+    imageAlt: 'Dark laptop on cream linen showcasing a distinct single-page A³ Cube Technologies web page design beside clay swatches and brass ruler',
     summary:
       'Focused landing pages, promotional campaign pages, and bespoke single-page web experiences designed to convert clearly.',
     heroHeadline: 'Focused single pages crafted to hold attention and inspire action.',

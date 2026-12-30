@@ -1,16 +1,54 @@
 interface AnimatedCenterLogoProps {
-  /** Unique mask ID so multiple instances never collide */
+  /** Unique mask ID prefix so multiple instances never collide */
   maskId: string;
   className?: string;
 }
 
-const TRANSPARENT_LOGO_PATH = '/assets/aistudio/a3_logo_transparent.png';
+const BASE_LOGO_PATH = '/assets/aistudio/a3_logo_transparent.png';
+
+const LOGO_PARTS = [
+  {
+    key: 'left',
+    href: '/assets/aistudio/a3_logo_part_left.png',
+    path: 'M 64 440 L 188 210',
+    strokeWidth: 150,
+    cls: 'a3-part-stroke-left',
+  },
+  {
+    key: 'arch',
+    href: '/assets/aistudio/a3_logo_part_arch.png',
+    path: 'M 218 358 C 232 240 264 118 308 16 C 354 118 408 238 446 358',
+    strokeWidth: 168,
+    cls: 'a3-part-stroke-arch',
+  },
+  {
+    key: 'foot',
+    href: '/assets/aistudio/a3_logo_part_foot.png',
+    path: 'M 468 340 L 580 554 C 482 548 348 524 268 432',
+    strokeWidth: 154,
+    cls: 'a3-part-stroke-foot',
+  },
+  {
+    key: 'inner',
+    href: '/assets/aistudio/a3_logo_part_inner.png',
+    path: 'M 238 286 Q 262 206 328 168',
+    strokeWidth: 112,
+    cls: 'a3-part-stroke-inner',
+  },
+  {
+    key: 'orbit',
+    href: '/assets/aistudio/a3_logo_part_orbit.png',
+    path: 'M 8 568 C 80 444 218 408 358 358 C 488 312 566 250 548 186 C 530 124 456 122 384 148',
+    strokeWidth: 192,
+    cls: 'a3-part-stroke-orbit',
+  },
+] as const;
 
 /**
  * Displays the EXACT original A + Orbit transparent PNG logo inside the wheel center hub.
- * Automatically holds normally for 60 seconds, then executes a smooth 10-second
- * stroke-by-stroke erase-and-redraw sequence using an SVG mask (70s infinite cycle).
- * Zero pixels of the original logo are altered, redrawn, or replaced.
+ * Holds the untouched original logo for 60 seconds, then executes a clean 10-second
+ * stroke-by-stroke erase-and-redraw sequence across 5 isolated pixel-exact RGBA layers
+ * (70s infinite cycle). Zero cross-bleed, zero round-cap blob artifacts, zero distortion.
  */
 export function AnimatedCenterLogo({
   maskId,
@@ -27,61 +65,56 @@ export function AnimatedCenterLogo({
       data-logo-cycle-sec="70"
     >
       <defs>
-        <mask
-          id={maskId}
-          maskUnits="userSpaceOnUse"
-          x="-80"
-          y="-80"
-          width="778"
-          height="722"
-        >
-          {/* Stroke 1: Left diagonal leg of A (bottom-left up to apex) */}
-          <path
-            d="M 86 472 Q 175 255 308 26"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="196"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            pathLength="1"
-            strokeDasharray="1"
-            className="a3-mask-stroke-left"
-          />
-          {/* Stroke 2: Right diagonal leg of A (apex down to bottom-right) */}
-          <path
-            d="M 308 26 Q 425 235 582 540"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="200"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            pathLength="1"
-            strokeDasharray="1"
-            className="a3-mask-stroke-right"
-          />
-          {/* Stroke 3: Sweeping Orbit ribbon (bottom-left arc around right loop & across) */}
-          <path
-            d="M 4 562 C 88 424 214 388 368 350 C 512 314 584 248 570 178 C 556 122 465 108 386 130 C 296 156 208 244 210 352 C 212 444 318 498 472 522"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="182"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            pathLength="1"
-            strokeDasharray="1"
-            className="a3-mask-stroke-orbit"
-          />
-        </mask>
+        {LOGO_PARTS.map((part) => (
+          <mask
+            key={`${maskId}-mask-${part.key}`}
+            id={`${maskId}-${part.key}`}
+            maskUnits="userSpaceOnUse"
+            x="-120"
+            y="-120"
+            width="858"
+            height="802"
+          >
+            <path
+              d={part.path}
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth={part.strokeWidth}
+              strokeLinecap="butt"
+              strokeLinejoin="round"
+              pathLength="1"
+              strokeDasharray="1 1.1"
+              className={part.cls}
+            />
+          </mask>
+        ))}
       </defs>
 
+      {/* Isolated exact-pixel layers animated strictly during the 10s erase & redraw window */}
+      <g className="a3-logo-parts-layer">
+        {LOGO_PARTS.map((part) => (
+          <image
+            key={`${maskId}-img-${part.key}`}
+            href={part.href}
+            x="0"
+            y="0"
+            width="618"
+            height="562"
+            preserveAspectRatio="xMidYMid meet"
+            mask={`url(#${maskId}-${part.key})`}
+          />
+        ))}
+      </g>
+
+      {/* Untouched original logo displayed cleanly for the full 60s resting window */}
       <image
-        href={TRANSPARENT_LOGO_PATH}
+        href={BASE_LOGO_PATH}
         x="0"
         y="0"
         width="618"
         height="562"
         preserveAspectRatio="xMidYMid meet"
-        mask={`url(#${maskId})`}
+        className="a3-logo-base-layer"
       />
     </svg>
   );

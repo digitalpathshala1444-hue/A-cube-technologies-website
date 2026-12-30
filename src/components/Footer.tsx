@@ -1,4 +1,4 @@
-import { ArrowUpRight, Mail, MessageSquare, Phone } from 'lucide-react';
+import { ArrowUpRight, Mail, MessageSquare, Phone, ShoppingBag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EDITORIAL_SERVICES } from '../data/editorialServices';
 import { NAV_ROUTES, OFFICIAL_CONTACT } from '../data/siteData';
@@ -115,6 +115,16 @@ export function Footer() {
                   <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-[#596A42] shrink-0" />
                 </a>
               )}
+              <a
+                href={OFFICIAL_CONTACT.whatsappCatalogueUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center gap-2.5 rounded-xl border border-[#C6E0D2] bg-[#EFF7F2] px-4 py-3 text-sm text-[#155233] transition-colors hover:border-[#1F7A4C]"
+              >
+                <ShoppingBag className="h-4 w-4 text-[#1F7A4C] shrink-0" />
+                <span>View Our Catalogue</span>
+                <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-[#1F7A4C] shrink-0" />
+              </a>
             </div>
           </div>
         </div>

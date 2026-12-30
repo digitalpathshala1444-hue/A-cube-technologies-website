@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion } from 'framer-motion';
-import { ArrowRight, Menu, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, ExternalLink, Menu, RotateCcw, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   EDITORIAL_SERVICES,
@@ -15,6 +15,28 @@ import {
   polarToPoint,
   type WheelSliceGeometry,
 } from '../utils/editorialWheelMath';
+import {
+  WHEEL_AUTO_PERIOD_SEC,
+  clampAngularVelocity,
+  computeUprightImageBoxSize,
+  counterRotationDeg,
+  decayAngularVelocity,
+  isDragGesture,
+  pointerAngleDeg,
+  shortestAngleDeltaDeg,
+} from '../utils/wheelDragMath';
+import { WhatsAppIcon } from './WhatsAppIcon';
+
+function readCssRotationDeg(el: HTMLElement | null): number {
+  if (!el || typeof window === 'undefined') return 0;
+  const transform = window.getComputedStyle(el).transform;
+  if (!transform || transform === 'none') return 0;
+  const match = transform.match(/matrix\(([^)]+)\)/);
+  if (!match) return 0;
+  const [a, b] = match[1].split(',').map(Number);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  return (Math.atan2(b, a) * 180) / Math.PI;
+}
 import { A3Text, BrandLogo } from './BrandMark';
 import { AnimatedCenterLogo } from './AnimatedCenterLogo';
 
@@ -28,7 +50,7 @@ interface FullscreenServiceWheelProps {
 const COUNT = EDITORIAL_SERVICES.length;
 const EXPANDED_SPAN_DEG = 194;
 const GAP_DEG = 0.65;
-const ROTATION_PERIOD_SEC = 90;
+const ROTATION_PERIOD_SEC = WHEEL_AUTO_PERIOD_SEC;
 
 const toTitleCase = (raw: string) =>
   raw
@@ -37,21 +59,10 @@ const toTitleCase = (raw: string) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 
-function readRotationDeg(el: HTMLElement | null): number {
-  if (!el || typeof window === 'undefined') return 0;
-  const transform = window.getComputedStyle(el).transform;
-  if (!transform || transform === 'none') return 0;
-  const match = transform.match(/matrix\(([^)]+)\)/);
-  if (!match) return 0;
-  const [a, b] = match[1].split(',').map(Number);
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
-  return (Math.atan2(b, a) * 180) / Math.PI;
-}
-
 /**
  * Full-viewport (100vw × 100dvh) physically engineered 6-section interactive circular wheel.
- * Rotates continuously counterclockwise at 90s/revolution using pure GPU-composited CSS
- * keyframes with upright counter-rotated labels for rock-solid 60fps performance and zero JS overhead.
+ * Combines continuous 90s counterclockwise auto-rotation with silky GPU-composited mouse
+ * and touch dragging in both directions (zero React setState per frame).
  */
 export function FullscreenServiceWheel({
   initialSlug = null,
@@ -59,7 +70,10 @@ export function FullscreenServiceWheel({
 }: FullscreenServiceWheelProps) {
   const navigate = useNavigate();
   const stageRef = useRef<HTMLDivElement>(null);
+  const dragWrapRef = useRef<HTMLDivElement>(null);
   const rotorRef = useRef<HTMLDivElement>(null);
+  const labelRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const imageDragRefs = useRef<(SVGGElement | null)[]>([]);
 
   const [viewport, setViewport] = useState<{ w: number; h: number }>(() => ({
     w: typeof window !== 'undefined' ? Math.max(320, window.innerWidth) : 1440,
@@ -97,10 +111,39 @@ export function FullscreenServiceWheel({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [isExiting, setIsExiting] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [rotationCycleKey, setRotationCycleKey] = useState(0);
+  const [isPointerInteracting, setIsPointerInteracting] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   const pendingFromAngleRef = useRef<number>(0);
   const prevSelectedIndexRef = useRef<number | null>(initialIdx);
+
+  // Live drag offset state (zero rAF when idle — pure CSS compositor runs 90s auto-spin)
+  const dragOffsetRef = useRef<number>(0);
+  const velocityRef = useRef<number>(0);
+  const inertiaRafRef = useRef<number>(0);
+  const resumeTimerRef = useRef<number | null>(null);
+  const [isAutoPausedForDrag, setIsAutoPausedForDrag] = useState(false);
+  const dragStateRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    lastAngle: number;
+    lastX: number;
+    lastY: number;
+    lastTime: number;
+    totalDist: number;
+    dragged: boolean;
+  }>({
+    active: false,
+    pointerId: null,
+    lastAngle: 0,
+    lastX: 0,
+    lastY: 0,
+    lastTime: 0,
+    totalDist: 0,
+    dragged: false,
+  });
+  const suppressNextClickRef = useRef<boolean>(false);
 
   const isMobile = viewport.w < 640;
   const isTablet = viewport.w >= 640 && viewport.w < 1024;
@@ -169,8 +212,10 @@ export function FullscreenServiceWheel({
     setHubY(nextHubY);
   }, [viewport.w, viewport.h, baseInnerR, outerCoverageR, idleCy, expandedCy, selectedIndex]);
 
-  // Weighty, damped expansion / collapse interpolation via Framer Motion
-  useEffect(() => {
+  // Weighty, damped expansion / collapse interpolation via Framer Motion.
+  // useLayoutEffect runs before browser paint so capturing the live rotation angle
+  // produces zero 1-frame snap or remount flicker.
+  useLayoutEffect(() => {
     const target = computeEditorialWheelLayout({
       count: COUNT,
       selectedIndex,
@@ -193,9 +238,14 @@ export function FullscreenServiceWheel({
       wasIdle && selectedIndex !== null ? pendingFromAngleRef.current : 0;
     pendingFromAngleRef.current = 0;
 
-    // Restart clean CSS cycle when returning to idle so rotation starts smoothly from 0°
-    if (selectedIndex === null && !wasIdle) {
-      setRotationCycleKey((k) => k + 1);
+    // Keep neutral 0° initial state untouched without running a redundant collapse animation
+    if (wasIdle && selectedIndex === null) {
+      currentGeomRef.current = target;
+      hubYRef.current = toHubY;
+      setGeometries(target);
+      setHubY(toHubY);
+      setIsTransitioning(false);
+      return;
     }
 
     const from = currentGeomRef.current.map((g) =>
@@ -218,8 +268,14 @@ export function FullscreenServiceWheel({
       hubYRef.current = toHubY;
       setGeometries(target);
       setHubY(toHubY);
+      setIsTransitioning(false);
       return;
     }
+
+    setIsTransitioning(true);
+    // Sync immediate frame before browser paints to eliminate 1-frame jump
+    currentGeomRef.current = from;
+    setGeometries(from);
 
     const shortestDelta = (a: number, b: number) => {
       let d = ((b - a + 540) % 360) - 180;
@@ -275,6 +331,7 @@ export function FullscreenServiceWheel({
         currentGeomRef.current = target;
         setHubY(toHubY);
         setGeometries(target);
+        setIsTransitioning(false);
       },
     });
 
@@ -282,7 +339,189 @@ export function FullscreenServiceWheel({
   }, [selectedIndex, baseInnerR, outerCoverageR, idleCy, expandedCy]);
 
   const isWheelExpanded = selectedIndex !== null;
-  const isRotationPaused = isWheelExpanded || drawerOpen || isExiting;
+  const isRotationReset = isWheelExpanded || isTransitioning;
+  const isRotationPaused =
+    isRotationReset ||
+    drawerOpen ||
+    isExiting ||
+    isPointerInteracting ||
+    isDragging ||
+    isAutoPausedForDrag;
+
+  // Apply manual drag rotation to outer wrapper & inverse rotation to upright labels and service photos
+  const applyDragOffset = useCallback((deg: number) => {
+    const invDeg = counterRotationDeg(deg);
+    const wrap = dragWrapRef.current;
+    if (wrap) {
+      wrap.style.transform = `rotate(${deg.toFixed(3)}deg)`;
+    }
+    const labels = labelRefs.current;
+    for (let i = 0; i < labels.length; i += 1) {
+      const lbl = labels[i];
+      if (lbl) {
+        lbl.style.transform = `translate(-50%, -50%) rotate(${invDeg.toFixed(3)}deg)`;
+      }
+    }
+    const photoGroups = imageDragRefs.current;
+    for (let i = 0; i < photoGroups.length; i += 1) {
+      const pg = photoGroups[i];
+      if (pg) {
+        pg.setAttribute('transform', `rotate(${invDeg.toFixed(3)})`);
+      }
+    }
+  }, []);
+
+  const stopInertia = useCallback(() => {
+    if (inertiaRafRef.current) {
+      window.cancelAnimationFrame(inertiaRafRef.current);
+      inertiaRafRef.current = 0;
+    }
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => stopInertia(), [stopInertia]);
+
+  // Reset drag offset cleanly when transitioning into expanded/reset geometry
+  useLayoutEffect(() => {
+    if (isRotationReset) {
+      stopInertia();
+      dragOffsetRef.current = 0;
+      velocityRef.current = 0;
+      setIsAutoPausedForDrag(false);
+      applyDragOffset(0);
+    }
+  }, [isRotationReset, stopInertia, applyDragOffset]);
+
+  const startInertiaCoast = useCallback(() => {
+    stopInertia();
+    let lastTs = performance.now();
+
+    const step = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+      if (Math.abs(velocityRef.current) > 0) {
+        dragOffsetRef.current += velocityRef.current * dt;
+        velocityRef.current = decayAngularVelocity(velocityRef.current, dt, 5.2);
+        applyDragOffset(dragOffsetRef.current);
+        inertiaRafRef.current = window.requestAnimationFrame(step);
+      } else {
+        inertiaRafRef.current = 0;
+        resumeTimerRef.current = window.setTimeout(() => {
+          setIsAutoPausedForDrag(false);
+        }, 420);
+      }
+    };
+
+    if (Math.abs(velocityRef.current) > 1.5) {
+      setIsAutoPausedForDrag(true);
+      inertiaRafRef.current = window.requestAnimationFrame(step);
+    } else {
+      velocityRef.current = 0;
+      resumeTimerRef.current = window.setTimeout(() => {
+        setIsAutoPausedForDrag(false);
+      }, 360);
+    }
+  }, [stopInertia, applyDragOffset]);
+
+  const handleStagePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isRotationReset || drawerOpen || isExiting) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('button, a, aside')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      const stage = stageRef.current;
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      const cx = rect.left + idleCx;
+      const cy = rect.top + hubYRef.current;
+
+      stopInertia();
+      velocityRef.current = 0;
+      suppressNextClickRef.current = false;
+      dragStateRef.current = {
+        active: true,
+        pointerId: e.pointerId,
+        lastAngle: pointerAngleDeg(e.clientX, e.clientY, cx, cy),
+        lastX: e.clientX,
+        lastY: e.clientY,
+        lastTime: performance.now(),
+        totalDist: 0,
+        dragged: false,
+      };
+      setIsPointerInteracting(true);
+    },
+    [isRotationReset, drawerOpen, isExiting, idleCx, stopInertia]
+  );
+
+  const handleStagePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const ds = dragStateRef.current;
+      if (!ds.active || ds.pointerId !== e.pointerId) return;
+      const stage = stageRef.current;
+      if (!stage) return;
+
+      const rect = stage.getBoundingClientRect();
+      const cx = rect.left + idleCx;
+      const cy = rect.top + hubYRef.current;
+
+      const now = performance.now();
+      const stepDist = Math.hypot(e.clientX - ds.lastX, e.clientY - ds.lastY);
+      ds.totalDist += stepDist;
+      ds.lastX = e.clientX;
+      ds.lastY = e.clientY;
+
+      const curAngle = pointerAngleDeg(e.clientX, e.clientY, cx, cy);
+      const dAngle = shortestAngleDeltaDeg(ds.lastAngle, curAngle);
+      ds.lastAngle = curAngle;
+
+      if (!ds.dragged && isDragGesture(ds.totalDist)) {
+        ds.dragged = true;
+        suppressNextClickRef.current = true;
+        setIsDragging(true);
+        setIsAutoPausedForDrag(true);
+        stage.setPointerCapture?.(e.pointerId);
+      }
+
+      if (ds.dragged) {
+        dragOffsetRef.current += dAngle;
+        const dt = Math.max(0.008, (now - ds.lastTime) / 1000);
+        velocityRef.current = clampAngularVelocity(dAngle / dt, 180);
+        applyDragOffset(dragOffsetRef.current);
+      }
+      ds.lastTime = now;
+    },
+    [idleCx, applyDragOffset]
+  );
+
+  const finishStagePointer = useCallback(
+    (e?: React.PointerEvent<HTMLDivElement>) => {
+      const ds = dragStateRef.current;
+      if (!ds.active) return;
+      if (e && ds.pointerId !== null && e.pointerId !== ds.pointerId) return;
+
+      const wasDragged = ds.dragged;
+      ds.active = false;
+      ds.pointerId = null;
+      ds.dragged = false;
+      setIsDragging(false);
+      setIsPointerInteracting(false);
+
+      if (wasDragged) {
+        startInertiaCoast();
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 60);
+      } else {
+        velocityRef.current = 0;
+        setIsAutoPausedForDrag(false);
+      }
+    },
+    [startInertiaCoast]
+  );
 
   const activeService: EditorialService | null =
     selectedIndex !== null ? EDITORIAL_SERVICES[selectedIndex] : null;
@@ -295,9 +534,10 @@ export function FullscreenServiceWheel({
 
   const handleSelectSlice = useCallback(
     (index: number) => {
-      if (isExiting || drawerOpen) return;
+      if (isExiting || drawerOpen || suppressNextClickRef.current) return;
       if (selectedIndex === null) {
-        pendingFromAngleRef.current = readRotationDeg(rotorRef.current);
+        pendingFromAngleRef.current =
+          dragOffsetRef.current + readCssRotationDeg(rotorRef.current);
       }
       setSelectedIndex(index);
     },
@@ -369,13 +609,15 @@ export function FullscreenServiceWheel({
         g.endAngleDeg
       );
 
-      // Keep photo centered in wedge at generous scale so rectangular image edges never show inside any corner
+      // Keep photo centered in the visible wedge while covering every corner across 360° upright counter-rotation
+      const idleAnchorR = idleLabelR + (isMobile ? 12 : 24);
+      const visibleCornerR = Math.hypot(viewport.w / 2, viewport.h / 2) + 28;
       const anchor = isSelected
         ? { x: localC, y: localC - hubY * 0.44 }
         : polarToPoint(
             localC,
             localC,
-            isCollapsedSibling ? baseInnerR + 90 : outerCoverageR * 0.44,
+            isCollapsedSibling ? baseInnerR + 90 : idleAnchorR,
             g.centerAngleDeg
           );
 
@@ -401,7 +643,21 @@ export function FullscreenServiceWheel({
 
       const photoSize = isSelected
         ? Math.max(photoScaleBase * 1.24, outerCoverageR * 1.4)
-        : outerCoverageR * 1.52;
+        : isCollapsedSibling
+          ? computeUprightImageBoxSize({
+              innerR: g.innerR,
+              outerR: Math.hypot(viewport.w / 2, viewport.h * 0.35) + 40,
+              halfSpanDeg: Math.max(20, (g.endAngleDeg - g.startAngleDeg) / 2),
+              anchorR: baseInnerR + 90,
+              marginPx: 24,
+            })
+          : computeUprightImageBoxSize({
+              innerR: baseInnerR,
+              outerR: visibleCornerR,
+              halfSpanDeg: 30,
+              anchorR: idleAnchorR,
+              marginPx: 24,
+            });
 
       return {
         service,
@@ -429,17 +685,28 @@ export function FullscreenServiceWheel({
   return (
     <div
       ref={stageRef}
-      className="relative h-[100dvh] w-full overflow-hidden select-none"
-      style={{
-        backgroundColor: activeService ? activeService.tint : '#F3F0EA',
-        transition: 'background-color 520ms cubic-bezier(0.19, 1, 0.22, 1)',
-      }}
+      className="fixed inset-0 h-[100dvh] w-full overflow-clip select-none"
       data-wheel-state={
         isExiting ? 'exiting' : isWheelExpanded ? 'expanded' : 'idle'
       }
       data-rotation-paused={isRotationPaused ? 'true' : 'false'}
+      data-rotation-dragging={isDragging ? 'true' : 'false'}
       data-rotation-period-sec={ROTATION_PERIOD_SEC}
-      onPointerLeave={() => setHoveredIndex(null)}
+      style={{
+        backgroundColor: activeService ? activeService.tint : '#F3F0EA',
+        transition: 'background-color 520ms cubic-bezier(0.19, 1, 0.22, 1)',
+        touchAction: isRotationReset ? 'auto' : 'none',
+        cursor: isDragging ? 'grabbing' : isRotationReset ? 'default' : 'grab',
+      }}
+      onPointerDown={handleStagePointerDown}
+      onPointerMove={handleStagePointerMove}
+      onPointerUp={finishStagePointer}
+      onPointerCancel={finishStagePointer}
+      onPointerLeave={(e) => {
+        setHoveredIndex(null);
+        if (!dragStateRef.current.active) setIsPointerInteracting(false);
+        else finishStagePointer(e);
+      }}
     >
       {/* Entire Full-Screen Physical Wheel Stage — glides smoothly downward when EXPLORE is clicked */}
       <motion.div
@@ -460,19 +727,23 @@ export function FullscreenServiceWheel({
         }
         className="relative h-full w-full will-change-transform"
       >
-        {/* GPU-composited rotating square wheel container (pure CSS transform — 60fps with ~0% CPU) */}
+        {/* Outer manual drag rotation layer wrapping zero-CPU CSS 90s auto-spin rotor */}
         <div
-          key={rotationCycleKey}
-          ref={rotorRef}
-          className="a3-wheel-rotor absolute"
-          data-paused={isRotationPaused ? 'true' : 'false'}
-          data-reset={isWheelExpanded ? 'true' : 'false'}
+          ref={dragWrapRef}
+          className="a3-wheel-drag-wrap absolute"
           style={{
             width: `${stageSize}px`,
             height: `${stageSize}px`,
             left: `${idleCx - localC}px`,
             top: `${hubY - localC}px`,
+            transform: 'rotate(0deg)',
           }}
+        >
+        <div
+          ref={rotorRef}
+          className="a3-wheel-rotor relative h-full w-full"
+          data-paused={isRotationPaused ? 'true' : 'false'}
+          data-reset={isRotationReset ? 'true' : 'false'}
         >
           <svg
             viewBox={`0 0 ${stageSize} ${stageSize}`}
@@ -557,23 +828,35 @@ export function FullscreenServiceWheel({
                       clipPath={`url(#fs-wedge-${service.slug})`}
                       className="pointer-events-none"
                     >
-                      <image
-                        href={service.image}
-                        x={anchor.x - drawPhotoSize / 2}
-                        y={anchor.y - drawPhotoSize / 2}
-                        width={drawPhotoSize}
-                        height={drawPhotoSize}
-                        preserveAspectRatio="xMidYMid slice"
-                        style={{
-                          opacity: isCollapsedSibling
-                            ? isHovered
-                              ? 0.88
-                              : 0.56
-                            : 0.96,
-                          transition:
-                            'opacity 380ms cubic-bezier(0.19, 1, 0.22, 1)',
-                        }}
-                      />
+                      <g transform={`translate(${anchor.x}, ${anchor.y})`}>
+                        <g
+                          ref={(el) => {
+                            imageDragRefs.current[idx] = el;
+                          }}
+                          transform="rotate(0)"
+                        >
+                          <g className="a3-photo-auto">
+                            <image
+                              href={service.image}
+                              x={-drawPhotoSize / 2}
+                              y={-drawPhotoSize / 2}
+                              width={drawPhotoSize}
+                              height={drawPhotoSize}
+                              preserveAspectRatio="xMidYMid slice"
+                              data-upright-photo={service.slug}
+                              style={{
+                                opacity: isCollapsedSibling
+                                  ? isHovered
+                                    ? 0.88
+                                    : 0.56
+                                  : 0.96,
+                                transition:
+                                  'opacity 380ms cubic-bezier(0.19, 1, 0.22, 1)',
+                              }}
+                            />
+                          </g>
+                        </g>
+                      </g>
 
                       <path
                         d={wedgePath}
@@ -632,6 +915,7 @@ export function FullscreenServiceWheel({
                       aria-label={`${service.index}. ${service.title} — ${
                         isSelected ? 'Expanded' : 'Click to expand'
                       }`}
+                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleSelectSlice(idx)}
                       onMouseEnter={() => setHoveredIndex(idx)}
                       onMouseLeave={() => setHoveredIndex(null)}
@@ -715,13 +999,18 @@ export function FullscreenServiceWheel({
             return (
               <div
                 key={`lbl-${service.slug}`}
+                ref={(el) => {
+                  labelRefs.current[idx] = el;
+                }}
                 className="a3-label-upright pointer-events-none absolute flex flex-col items-center text-center select-none"
                 style={{
                   left: `${labelPos.x}px`,
                   top: `${labelPos.y}px`,
                   width: isMobile ? '118px' : '240px',
+                  transform: 'translate(-50%, -50%) rotate(0deg)',
                 }}
               >
+                <div className="a3-label-auto">
                 <div
                   className="flex flex-col items-center transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)]"
                   style={{
@@ -759,9 +1048,11 @@ export function FullscreenServiceWheel({
                     </span>
                   ))}
                 </div>
+                </div>
               </div>
             );
           })}
+        </div>
         </div>
 
         {/* Soft stationary contact shadow beneath the porcelain center hub */}
@@ -840,6 +1131,31 @@ export function FullscreenServiceWheel({
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>All Services</span>
                   </button>
+
+                  {activeService.demoUrl && (
+                    <a
+                      href={activeService.demoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-[#1B201E]/35 px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-white shadow-[0_8px_24px_rgba(14,19,17,0.2)] transition-all duration-300 hover:bg-white hover:text-[#1B201E] whitespace-nowrap"
+                    >
+                      <span>{activeService.demoLabel ?? 'Try This Demo'}</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+
+                  {activeService.catalogueUrl && (
+                    <a
+                      href={activeService.catalogueUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2.5 rounded-full bg-[#1F7A4C] border border-white/30 px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] text-white shadow-[0_8px_24px_rgba(14,19,17,0.24)] transition-all duration-300 hover:bg-[#17603B] whitespace-nowrap"
+                    >
+                      <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                      <span>{activeService.catalogueLabel ?? 'View Our Catalogue'}</span>
+                      <ExternalLink className="h-3.5 w-3.5 opacity-85" />
+                    </a>
+                  )}
                 </div>
               </div>
             </motion.div>
